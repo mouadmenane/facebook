@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facemok - Réseau Social</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; }
+        
+        .auth-container { min-height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #1e3a5f 0%, #0f2b48 100%); padding: 20px; }
+        .auth-card { background: white; border-radius: 16px; padding: 40px; width: 100%; max-width: 480px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .auth-card h1 { color: #1e3a5f; text-align: center; margin-bottom: 20px; }
+        .auth-card input { width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+        .auth-card button { width: 100%; padding: 14px; background: #1e3a5f; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+        .switch-btn { background: transparent !important; color: #1e3a5f !important; }
+        .error-msg { color: red; text-align: center; margin: 10px 0; }
+        
+        .main-app { display: none; }
+        .header { background: #1e3a5f; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .logo { font-size: 24px; font-weight: bold; cursor: pointer; }
+        .nav-icons { display: flex; gap: 20px; }
+        .nav-icon { cursor: pointer; font-size: 20px; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .logout-btn { background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; cursor: pointer; }
+        
+        .main-layout { display: flex; max-width: 1200px; margin: 20px auto; gap: 20px; padding: 0 20px; }
+        .container { flex: 2; }
+        .sidebar { flex: 1; }
+        
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .avatar { width: 40px; height: 40px; background: #1e3a5f; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        .post { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .post-name { font-weight: bold; color: #1e3a5f; }
+        .post-date { font-size: 11px; color: #65676b; }
+        .post-content { margin: 12px 0; }
+        .post-stats { display: flex; gap: 20px; padding: 10px 0; border-top: 1px solid #e4e6eb; border-bottom: 1px solid #e4e6eb; margin: 10px 0; }
+        .post-actions { display: flex; gap: 20px; }
+        .action-btn { flex: 1; text-align: center; padding: 8px; cursor: pointer; border-radius: 6px; color: #65676b; }
+        .action-btn:hover { background: #f0f2f5; }
+        
+        button { background: #1e3a5f; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; }
+        .otp-input { letter-spacing: 8px; font-size: 24px; text-align: center; }
+        
+        @media (max-width: 768px) { .main-layout { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <div id="authPage" class="auth-container">
+        <div class="auth-card">
+            <h1>📘 Facemok</h1>
+            <div id="loginForm">
+                <input type="email" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Mot de passe">
+                <button onclick="sendLoginOTP()">🔐 Se connecter</button>
+                <button class="switch-btn" onclick="showRegister()">📝 Créer un compte</button>
+                <div id="loginError" class="error-msg"></div>
+            </div>
+            <div id="verifyLoginOTPForm" style="display:none;">
+                <p>📧 Code envoyé à <strong><span id="otpEmailDisplay"></span></strong></p>
+                <input type="text" id="loginOTP" placeholder="Code 6 chiffres" maxlength="6" class="otp-input">
+                <button onclick="verifyLoginOTP()">✅ Vérifier</button>
+                <button class="switch-btn" onclick="backToLogin()">◀ Retour</button>
+                <div id="otpError" class="error-msg"></div>
+            </div>
+            <div id="registerForm" style="display:none;">
+                <input type="text" id="regUsername" placeholder="Nom d'utilisateur">
+                <input type="email" id="regEmail" placeholder="Email">
+                <input type="password" id="regPassword" placeholder="Mot de passe (min 4)">
+                <input type="password" id="regConfirm" placeholder="Confirmer">
+                <button onclick="sendRegisterOTP()">📧 S'inscrire</button>
+                <button class="switch-btn" onclick="showLogin()">🔑 Déjà un compte ?</button>
+                <div id="registerError" class="error-msg"></div>
+            </div>
+            <div id="verifyRegisterOTPForm" style="display:none;">
+                <p>📧 Code envoyé à <strong><span id="regOtpEmailDisplay"></span></strong></p>
+                <input type="text" id="registerOTP" placeholder="Code 6 chiffres" maxlength="6" class="otp-input">
+                <button onclick="verifyRegisterOTP()">✅ Vérifier</button>
+                <button class="switch-btn" onclick="backToRegister()">◀ Retour</button>
+                <div id="regOtpError" class="error-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="main-app">
+        <div class="header">
+            <div class="logo" onclick="showFeed()">📘 Facemok</div>
+            <div class="nav-icons">
+                <div class="nav-icon" onclick="showFeed()">🏠</div>
+                <div class="nav-icon" onclick="showFriends()">👥</div>
+                <div class="nav-icon" onclick="showProfile()">👤</div>
+            </div>
+            <div class="user-info">
+                <span id="currentUserDisplay"></span>
+                <div class="logout-btn" onclick="logout()">🚪</div>
+            </div>
+        </div>
+        <div class="main-layout">
+            <div class="container" id="mainContainer"></div>
+            <div class="sidebar" id="sidebar"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '';
+        let currentUser = null;
+        let users = [];
+        let posts = [];
+
+        async function apiCall(endpoint, method, data) {
+            const res = await fetch(`${API_URL}${endpoint}`, {
+                method, headers: { 'Content-Type': 'application/json' },
+                body: data ? JSON.stringify(data) : undefined
+            });
+            if (!res.ok) throw new Error(await res.text());
+            return res.json();
+        }
+
+        async function sendRegisterOTP() {
+            const username = document.getElementById('regUsername').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            
+            if (!username || !email || !password) return showRegisterError("Tous les champs requis");
+            if (password !== confirm) return showRegisterError("Mots de passe différents");
+            if (password.length < 4) return showRegisterError("Min 4 caractères");
+            
+            try {
+                await apiCall('/api/auth/register/send-otp', 'POST', { username, email, password });
+                document.getElementById('registerForm').style.display = 'none';
+                document.getElementById('verifyRegisterOTPForm').style.display = 'block';
+                document.getElementById('regOtpEmailDisplay').innerText = email;
+            } catch (err) { showRegisterError(err.message); }
+        }
+
+        async function verifyRegisterOTP() {
+            const email = document.getElementById('regEmail').value.trim();
+            const otp = document.getElementById('registerOTP').value.trim();
+            try {
+                const result = await apiCall('/api/auth/register/verify', 'POST', { email, otp });
+                alert("✅ Compte créé ! Connecte-toi.");
+                showLogin();
+            } catch (err) { showRegOtpError(err.message); }
+        }
+
+        async function sendLoginOTP() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            if (!email || !password) return showLoginError("Email et mot de passe requis");
+            try {
+                await apiCall('/api/auth/login/send-otp', 'POST', { email, password });
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('verifyLoginOTPForm').style.display = 'block';
+                document.getElementById('otpEmailDisplay').innerText = email;
+            } catch (err) { showLoginError(err.message); }
+        }
+
+        async function verifyLoginOTP() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const otp = document.getElementById('loginOTP').value.trim();
+            try {
+                const result = await apiCall('/api/auth/login/verify', 'POST', { email, otp });
+                currentUser = result.user;
+                localStorage.setItem('facemok_user', JSON.stringify(currentUser));
+                document.getElementById('authPage').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                document.getElementById('currentUserDisplay').innerHTML = currentUser.username;
+                await loadData();
+                showFeed();
+            } catch (err) { showOtpError(err.message); }
+        }
+
+        async function loadData() {
+            users = await apiCall('/api/users', 'GET');
+            const feed = await apiCall(`/api/posts/feed/${currentUser.id}`, 'GET');
+            posts = feed;
+        }
+
+        async function showFeed() {
+            await loadData();
+            const container = document.getElementById('mainContainer');
+            container.innerHTML = `
+                <div class="card">
+                    <textarea id="postMessage" placeholder="Quoi de neuf ?" rows="3" style="width:100%; padding:10px;"></textarea>
+                    <button onclick="publishPost()" style="margin-top:10px;">📝 Publier</button>
+                </div>
+                ${posts.map(post => `
+                    <div class="post">
+                        <div class="post-header">
+                            <div class="avatar">${post.authorAvatar}</div>
+                            <div><div class="post-name">${post.authorName}</div><div class="post-date">${new Date(post.date).toLocaleString()}</div></div>
+                        </div>
+                        <div class="post-content">${post.content}</div>
+                        <div class="post-stats"><span>👍 ${post.likes.length}</span><span>💬 ${post.comments.length}</span></div>
+                        <div class="post-actions">
+                            <div class="action-btn" onclick="likePost('${post.id}')">👍 J'aime</div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+            updateSidebar();
+        }
+
+        async function publishPost() {
+            const content = document.getElementById('postMessage').value.trim();
+            if (!content) return alert("Écris quelque chose");
+            await apiCall('/api/posts', 'POST', { authorId: currentUser.id, content });
+            document.getElementById('postMessage').value = '';
+            showFeed();
+        }
+
+        async function likePost(postId) {
+            await apiCall(`/api/posts/${postId}/like`, 'PUT', { userId: currentUser.id });
+            showFeed();
+        }
+
+        function showFriends() {
+            const container = document.getElementById('mainContainer');
+            container.innerHTML = `<div class="card"><h3>👥 Amis</h3><p>Fonctionnalité à venir</p></div>`;
+        }
+
+        function showProfile() {
+            const container = document.getElementById('mainContainer');
+            container.innerHTML = `<div class="card"><h3>👤 Mon profil</h3><p>Nom: ${currentUser.username}</p><p>Email: ${currentUser.email}</p></div>`;
+        }
+
+        function updateSidebar() {
+            document.getElementById('sidebar').innerHTML = `<div class="card"><h4>📊 Statistiques</h4><p>Utilisateurs: ${users.length}</p><p>Posts: ${posts.length}</p></div>`;
+        }
+
+        function logout() { localStorage.removeItem('facemok_user'); location.reload(); }
+        function showRegister() { document.getElementById('loginForm').style.display = 'none'; document.getElementById('registerForm').style.display = 'block'; }
+        function showLogin() { document.getElementById('loginForm').style.display = 'block'; document.getElementById('registerForm').style.display = 'none'; document.getElementById('verifyLoginOTPForm').style.display = 'none'; document.getElementById('verifyRegisterOTPForm').style.display = 'none'; }
+        function backToLogin() { document.getElementById('verifyLoginOTPForm').style.display = 'none'; document.getElementById('loginForm').style.display = 'block'; }
+        function backToRegister() { document.getElementById('verifyRegisterOTPForm').style.display = 'none'; document.getElementById('registerForm').style.display = 'block'; }
+        function showLoginError(msg) { document.getElementById('loginError').innerText = msg; }
+        function showRegisterError(msg) { document.getElementById('registerError').innerText = msg; }
+        function showOtpError(msg) { document.getElementById('otpError').innerText = msg; }
+        function showRegOtpError(msg) { document.getElementById('regOtpError').innerText = msg; }
+
+        const savedUser = localStorage.getItem('facemok_user');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            document.getElementById('authPage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('currentUserDisplay').innerHTML = currentUser.username;
+            loadData().then(() => showFeed());
+        }
+    </script>
+</body>
+</html>
